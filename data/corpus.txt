@@ -1,0 +1,19 @@
+Modern web applications use horizontal autoscaling to deal with unpredictable traffic. The autoscaler watches metrics like CPU utilization and request latency, and when thresholds are breached for a sustained window, new instances are spun up behind the load balancer. The reverse happens during quiet periods, so capacity tracks demand instead of being permanently provisioned for the worst case.
+
+Load balancers distribute incoming requests across a fleet of backend servers. Common algorithms include round-robin, least-connections, and consistent hashing. Health checks remove unhealthy nodes from rotation automatically, which is what stops a single bad instance from poisoning a percentage of requests during a partial failure.
+
+Caching is one of the cheapest ways to absorb traffic spikes. A read-through cache like Redis or Memcached sits between the app server and the database, serving hot keys in microseconds and shielding the primary store from query storms. Cache stampedes are mitigated with request coalescing or a short-lived lock on misses.
+
+Database read replicas spread query load by serving read-only traffic from copies of the primary. Writes still hit the primary, but eventual consistency is acceptable for most read paths. Replica lag is the trade-off; a small lag is usually fine for analytics and search but not for read-after-write scenarios.
+
+Queue-based load leveling decouples producers from consumers. When request volume spikes, work is buffered in a message queue such as SQS or Kafka and consumed at a steady rate by the workers downstream. This prevents the consumers from being overwhelmed and turns a burst into a backlog that drains over time.
+
+Circuit breakers protect a system from cascading failures. When a downstream call fails repeatedly, the breaker trips and short-circuits subsequent calls for a cooldown window, giving the downstream a chance to recover. Half-open probes let the breaker re-close once the dependency looks healthy again.
+
+Rate limiting and admission control reject excess traffic at the edge. Token-bucket and leaky-bucket algorithms enforce per-client quotas and protect shared infrastructure from noisy neighbors. Returning a 429 early is much cheaper than letting the work travel deep into the system before it gets dropped.
+
+A content delivery network pushes static assets to edge points of presence close to the user. This offloads bandwidth from origin servers and reduces latency for cacheable responses, particularly for users on the far side of the globe from the origin region.
+
+Connection pooling reuses TCP and database connections across requests. Without pooling, every request would pay the cost of a TCP and TLS handshake; with it, a small fixed pool can serve thousands of in-flight operations. Tuning the pool size is a balance between throughput and the per-connection cost on the upstream.
+
+Microservices isolate failure domains. A spike in one service does not consume threads from another, provided inter-service calls use bulkheads, timeouts, and back-pressure. Without those guardrails the architecture just gives you more places for the same outage to start from.
